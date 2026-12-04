@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Encrypted Chat</title>
+<link rel="stylesheet" href="./style.min.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brandmark" aria-hidden="true">EC</div>
+    <div class="brandcopy">
+      <h1>Encrypted Chat</h1>
+      <p>无账号 · 浏览器端加密 · 凭证保存在本地浏览器</p>
+    </div>
+    <div class="header-actions">
+      <span class="privacy-chip">客户端加密</span>
+      <button id="toggleSidebar" type="button" class="small" aria-expanded="true">收起凭证区</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="凭证管理">
+      <section class="panel side-panel">
+        <div class="section-heading"><span class="step">01</span><h2>创建群聊凭证</h2></div>
+        <label class="field-label" for="name">凭证名称</label>
+        <div class="row">
+          <input id="name" maxlength="100" placeholder="例如：项目讨论">
+          <button id="create" type="button" class="primary">创建凭证</button>
+        </div>
+      </section>
+
+      <section class="panel side-panel">
+        <div class="section-heading"><span class="step">02</span><h2>本地群聊凭证</h2></div>
+        <label class="field-label" for="keys">当前使用的凭证</label>
+        <select id="keys" aria-label="选择当前凭证"></select>
+        <div class="row">
+          <button id="refreshKeys" type="button">刷新</button>
+          <button id="export" type="button">导出</button>
+          <button id="share" type="button" class="subtle">生成分享码</button>
+        </div>
+        <div id="shareResult" aria-live="polite"></div>
+        <label class="field-label" for="importFile">导入凭证</label>
+        <input class="file-input" id="importFile" type="file" accept=".json,application/json">
+        <hr class="divider">
+        <label class="field-label" for="code">输入对方提供的分享码</label>
+        <div class="row">
+          <input id="code" placeholder="1234-5678" maxlength="9" inputmode="numeric" autocomplete="off">
+          <button id="claim" type="button">加入</button>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="main-intro">
+        <div>
+          <p class="eyebrow">PRIVATE MESSAGING</p>
+          <h2>消息工作区</h2>
+          
+        </div>
+        <div class="active-credential" title="当前消息使用的凭证">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="activeCredential">尚未选择凭证</span>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <section class="panel work-panel" id="messagesPanel">
+          <div class="panel-header-row">
+            <div class="panel-title">
+              <span class="step">03</span>
+              <h2>消息记录</h2>
+            </div>
+            <div class="message-toolbar">
+              <div class="format-switch" role="group" aria-label="消息获取">
+                <button id="load" type="button" aria-pressed="true">当前凭证</button>
+                <button id="loadAll" type="button" aria-pressed="false">全部消息</button>
+              </div>
+              <button id="toggleMessagesFullscreen" type="button" class="primary small">全屏查看</button>
+            </div>
+          </div>
+          <div id="messages" class="messages-list" aria-live="polite">
+            <div class="empty-state">正在准备消息列表…</div>
+          </div>
+        </section>
+
+        <section class="panel work-panel" id="composePanel">
+          <div class="panel-header-row">
+            <div class="panel-title">
+              <span class="step">04</span>
+              <h2>发布消息</h2>
+            </div>
+            <button id="toggleComposerFullscreen" type="button" class="primary small">全屏编辑</button>
+            <div class="composer-controls">
+              <div class="view-switch" id="markdownViewControls" role="group" aria-label="Markdown 编辑视图">
+                <button id="showEditor" type="button" aria-pressed="true">编辑</button>
+                <button id="showPreview" type="button" aria-pressed="false">预览</button>
+              </div>
+              <div class="format-switch" role="group" aria-label="消息格式">
+                <button id="modeText" type="button" aria-pressed="true">纯文本</button>
+                <button id="modeMarkdown" type="button" aria-pressed="false">富文本</button>
+                <button id="modeImage" type="button" aria-pressed="false">图片</button>
+                <button id="modeFile" type="button" aria-pressed="false">文件</button>
+              </div>
+            </div>
+          </div>
+          <!-- Reply target preview -->
+          <div id="replyComposer" class="reply-composer" hidden>
+            <div class="reply-composer-heading">
+              <span id="replyComposerTitle">回复消息</span>
+              <button
+                id="cancelReply"
+                type="button"
+                class="small"
+                aria-label="取消回复"
+              >取消</button>
+            </div>
+
+            <div id="replyComposerPreview" class="reply-composer-preview"></div>
+          </div>
+          <div id="editorPane">
+            <textarea id="content" rows="3" placeholder="输入 Markdown 内容：支持标题、粗体、列表、引用、链接、表格和代码块等文本类型格式。"></textarea>
+          </div>
+
+          <div id="previewPane" class="markdown-body" hidden aria-label="Markdown 预览"></div>
+
+          <div id="imageComposeControl" class="image-compose-control" hidden>
+            <label class="field-label" for="imageFile">选择图片</label>
+            <input id="imageFile" type="file" accept="image/*">
+
+            <p class="muted">
+              图片将在浏览器中压缩为 WebP 并加密；欲传原图请用文件传输功能。
+            </p>
+          </div>
+
+          <div id="fileComposeControl" class="file-compose-control" hidden>
+            <label class="field-label" for="fileInput">选择文件</label>
+
+            <input id="fileInput" type="file">
+
+            <p class="muted">
+              支持任意文件类型；在浏览器中进行分块加密。
+            </p>
+          </div>
+
+          <div class="compose-footer">
+            <label class="expiry-control" for="hours">
+              <span>消息有效期</span>
+              <input id="hours" type="number" min="1" max="168" value="24" aria-label="消息有效期（小时）">
+              <span>小时</span>
+            </label>
+
+            <div class="compose-actions">
+              <button id="send" type="button" class="primary">加密并发布</button>
+              <button id="sendImage" type="button" class="primary" hidden>加密并发布图片</button>
+              <button id="sendFile" type="button" class="primary" hidden>加密并上传文件</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="statusbar" role="status" aria-live="polite">
+        <span class="status-icon" aria-hidden="true">i</span>
+        <span id="status">正在初始化…</span>
+      </div>
+    </main>
+  </div>
+</div>
+<script type="module" src="./client.min.js"></script>
+</body>
+</html>
